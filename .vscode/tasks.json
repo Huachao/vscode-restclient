@@ -6,6 +6,18 @@
     "tasks": [
         {
             "type": "npm",
+            "script": "webpack",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "silent"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "type": "npm",
             "script": "watch",
             "problemMatcher": {
                 "owner": "typescript",
@@ -26,10 +38,6 @@
             "isBackground": true,
             "presentation": {
                 "reveal": "never"
-            },
-            "group": {
-                "kind": "build",
-                "isDefault": true
             }
         }
     ]

@@ -5,6 +5,7 @@ import { SystemSettings } from '../models/configurationSettings';
 import { HttpRequest } from '../models/httpRequest';
 import { HttpResponse } from '../models/httpResponse';
 import { PreviewOption } from '../models/previewOption';
+import { ArrowUtility } from '../utils/arrowUtility';
 import { trace } from '../utils/decorator';
 import { disposeAll } from '../utils/dispose';
 import { MimeUtility } from '../utils/mimeUtility';
@@ -236,12 +237,33 @@ export class HttpResponseWebview extends BaseWebview {
     private getHtmlForWebview(panel: WebviewPanel, response: HttpResponse): string {
         let innerHtml: string;
         let width = 2;
+        let isArrowTable = false;
         let contentType = response.contentType;
         if (contentType) {
             contentType = contentType.trim();
         }
         if (MimeUtility.isBrowserSupportedImageFormat(contentType) && !HttpResponseWebview.isHeadRequest(response)) {
             innerHtml = `<img src="data:${contentType};base64,${base64(response.bodyBuffer)}">`;
+        } else if (MimeUtility.isApacheArrowStream(contentType) && !HttpResponseWebview.isHeadRequest(response)) {
+            const arrowHtml = this.renderArrowTable(response);
+            if (arrowHtml) {
+                // Prepend the status line + response headers (respecting the
+                // previewOption setting) so the same metadata shown for a raw
+                // response is still visible above the decoded table.
+                const nonBodyCode = this.highlightResponseNonBody(response);
+                let headerHtml = '';
+                if (nonBodyCode) {
+                    width = (nonBodyCode.split(/\r\n|\r|\n/).length + 1).toString().length;
+                    headerHtml = `<pre><code>${this.addLineNums(nonBodyCode)}</code></pre>`;
+                }
+                const tableHtml = this.settings.previewOption === PreviewOption.Headers ? '' : arrowHtml;
+                innerHtml = `${headerHtml}${tableHtml}`;
+                isArrowTable = true;
+            } else {
+                const code = this.highlightResponse(response);
+                width = (code.split(/\r\n|\r|\n/).length + 1).toString().length;
+                innerHtml = `<div class="arrow-error">Unable to parse Apache Arrow stream response. Showing raw body instead.</div><pre><code>${this.addLineNums(code)}</code></pre>`;
+            }
         } else {
             const code = this.highlightResponse(response);
             width = (code.split(/\r\n|\r|\n/).length + 1).toString().length;
@@ -267,7 +289,7 @@ export class HttpResponseWebview extends BaseWebview {
     </head>
     <body>
         <div>
-            ${this.settings.disableAddingHrefLinkForLargeResponse && response.bodySizeInBytes > this.settings.largeResponseBodySizeLimitInMB * 1024 * 1024
+            ${isArrowTable || (this.settings.disableAddingHrefLinkForLargeResponse && response.bodySizeInBytes > this.settings.largeResponseBodySizeLimitInMB * 1024 * 1024)
                 ? innerHtml
                 : this.addUrlLinks(innerHtml)}
             <a id="scroll-to-top" role="button" aria-label="scroll to top" title="Scroll To Top"><span class="icon"></span></a>
@@ -276,7 +298,68 @@ export class HttpResponseWebview extends BaseWebview {
     </body>`;
     }
 
+    private renderArrowTable(response: HttpResponse): string | undefined {
+        try {
+            const maxRows = this.settings.disableHighlightResponseBodyForLargeResponse
+                && response.bodySizeInBytes > this.settings.largeResponseBodySizeLimitInMB * 1024 * 1024
+                ? 1000
+                : undefined;
+            const { columns, rows, totalRows, truncated } = ArrowUtility.parse(response.bodyBuffer, maxRows);
+
+            const escape = HttpResponseWebview.escapeHtml;
+            const headerCells = columns.map(c => `<th>${escape(c)}</th>`).join('');
+            const bodyRows = rows
+                .map(row => `<tr>${row.map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`)
+                .join('');
+            const shownRows = rows.length;
+            const caption = truncated
+                ? `Apache Arrow stream &middot; ${columns.length} columns &middot; showing ${shownRows} of ${totalRows} rows (truncated)`
+                : `Apache Arrow stream &middot; ${columns.length} columns &middot; ${totalRows} rows`;
+
+            return `<div class="arrow-table-container">
+                <div class="arrow-table-caption">${caption}</div>
+                <table class="arrow-table">
+                    <thead><tr>${headerCells}</tr></thead>
+                    <tbody>${bodyRows}</tbody>
+                </table>
+            </div>`;
+        } catch {
+            return undefined;
+        }
+    }
+
+    private static escapeHtml(value: string): string {
+        return value
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     private highlightResponse(response: HttpResponse): string {
+        let code = this.highlightResponseNonBody(response);
+        const previewOption = this.settings.previewOption;
+
+        if (previewOption !== PreviewOption.Headers) {
+            const responseBodyPart = `${ResponseFormatUtility.formatBody(response.body, response.contentType, this.settings.suppressResponseBodyContentTypeValidationWarning)}`;
+            if (this.settings.disableHighlightResponseBodyForLargeResponse &&
+                response.bodySizeInBytes > this.settings.largeResponseBodySizeLimitInMB * 1024 * 1024) {
+                code += responseBodyPart;
+            } else {
+                const bodyLanguageAlias = HttpResponseWebview.getHighlightLanguageAlias(response.contentType, responseBodyPart);
+                if (bodyLanguageAlias) {
+                    code += hljs.highlight(bodyLanguageAlias, responseBodyPart).value;
+                } else {
+                    code += hljs.highlightAuto(responseBodyPart).value;
+                }
+            }
+        }
+
+        return code;
+    }
+
+    private highlightResponseNonBody(response: HttpResponse): string {
         let code = '';
         const previewOption = this.settings.previewOption;
         if (previewOption === PreviewOption.Exchange) {
@@ -306,21 +389,6 @@ ${formatHeaders(request.headers)}`;
             const responseNonBodyPart = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}
 ${formatHeaders(response.headers)}`;
             code += hljs.highlight('http', responseNonBodyPart + (previewOption !== PreviewOption.Headers ? '\r\n' : '')).value;
-        }
-
-        if (previewOption !== PreviewOption.Headers) {
-            const responseBodyPart = `${ResponseFormatUtility.formatBody(response.body, response.contentType, this.settings.suppressResponseBodyContentTypeValidationWarning)}`;
-            if (this.settings.disableHighlightResponseBodyForLargeResponse &&
-                response.bodySizeInBytes > this.settings.largeResponseBodySizeLimitInMB * 1024 * 1024) {
-                code += responseBodyPart;
-            } else {
-                const bodyLanguageAlias = HttpResponseWebview.getHighlightLanguageAlias(response.contentType, responseBodyPart);
-                if (bodyLanguageAlias) {
-                    code += hljs.highlight(bodyLanguageAlias, responseBodyPart).value;
-                } else {
-                    code += hljs.highlightAuto(responseBodyPart).value;
-                }
-            }
         }
 
         return code;

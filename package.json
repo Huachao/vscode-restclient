@@ -722,6 +722,7 @@
   },
   "dependencies": {
     "adal-node": "^0.2.4",
+    "apache-arrow": "^21.1.0",
     "applicationinsights": "^1.0.5",
     "aws-amplify": "^5.0.3",
     "aws4": "^1.9.1",
