@@ -3,6 +3,7 @@ import { VariableType } from "../models/variableType";
 import { EnvironmentVariableProvider } from './httpVariableProviders/environmentVariableProvider';
 import { FileVariableProvider } from './httpVariableProviders/fileVariableProvider';
 import { HttpVariableProvider } from './httpVariableProviders/httpVariableProvider';
+import { MockVariableProvider } from './httpVariableProviders/mockVariableProvider';
 import { RequestVariableProvider } from './httpVariableProviders/requestVariableProvider';
 import { SystemVariableProvider } from './httpVariableProviders/systemVariableProvider';
 import { getCurrentTextDocument } from './workspaceUtility';
@@ -11,6 +12,7 @@ export class VariableProcessor {
 
     private static readonly providers: [HttpVariableProvider, boolean][] = [
         [SystemVariableProvider.Instance, false],
+        [MockVariableProvider.Instance, true],
         [RequestVariableProvider.Instance, true],
         [FileVariableProvider.Instance, true],
         [EnvironmentVariableProvider.Instance, true],
@@ -54,7 +56,7 @@ export class VariableProcessor {
     }
 
     public static async getAllVariablesDefinitions(document: TextDocument): Promise<Map<string, VariableType[]>> {
-        const [, [requestProvider], [fileProvider], [environmentProvider]] = this.providers;
+        const [, , [requestProvider], [fileProvider], [environmentProvider]] = this.providers;
         const requestVariables = await (requestProvider as RequestVariableProvider).getAll(document);
         const fileVariables = await (fileProvider as FileVariableProvider).getAll(document);
         const environmentVariables = await (environmentProvider as EnvironmentVariableProvider).getAll();

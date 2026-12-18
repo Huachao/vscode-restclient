@@ -1,0 +1,14 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "outDir": "out",
+        "incremental": false,
+        "sourceMap": false,
+        "skipLibCheck": true
+    },
+    "include": [
+        "src/utils/httpVariableProviders/mockVariableProvider.ts",
+        "src/utils/mockData/mockData.ts",
+        "test/**/*.test.ts"
+    ]
+}

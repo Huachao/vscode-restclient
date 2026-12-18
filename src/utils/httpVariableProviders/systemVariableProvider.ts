@@ -31,7 +31,6 @@ export class SystemVariableProvider implements HttpVariableProvider {
     private readonly timestampRegex: RegExp = new RegExp(`\\${Constants.TimeStampVariableName}(?:\\s(\\-?\\d+)\\s(y|Q|M|w|d|h|m|s|ms))?`);
     private readonly datetimeRegex: RegExp = new RegExp(`\\${Constants.DateTimeVariableName}\\s(rfc1123|iso8601|\'.+\'|\".+\")(?:\\s(\\-?\\d+)\\s(y|Q|M|w|d|h|m|s|ms))?`);
     private readonly localDatetimeRegex: RegExp = new RegExp(`\\${Constants.LocalDateTimeVariableName}\\s(rfc1123|iso8601|\'.+\'|\".+\")(?:\\s(\\-?\\d+)\\s(y|Q|M|w|d|h|m|s|ms))?`);
-    private readonly randomIntegerRegex: RegExp = new RegExp(`\\${Constants.RandomIntVariableName}\\s(\\-?\\d+)\\s(\\-?\\d+)`);
     private readonly processEnvRegex: RegExp = new RegExp(`\\${Constants.ProcessEnvVariableName}\\s(\\%)?(\\w+)`);
 
     private readonly dotenvRegex: RegExp = new RegExp(`\\${Constants.DotenvVariableName}\\s(\\%)?([\\w-.]+)`);
@@ -58,7 +57,6 @@ export class SystemVariableProvider implements HttpVariableProvider {
         this.registerDateTimeVariable();
         this.registerLocalDateTimeVariable();
         this.registerGuidVariable();
-        this.registerRandomIntVariable();
         this.registerProcessEnvVariable();
         this.registerDotenvVariable();
         this.registerAadTokenVariable();
@@ -154,21 +152,6 @@ export class SystemVariableProvider implements HttpVariableProvider {
         this.resolveFuncs.set(Constants.GuidVariableName, async () => ({ value: uuidv4() }));
     }
 
-    private registerRandomIntVariable() {
-        this.resolveFuncs.set(Constants.RandomIntVariableName, async name => {
-            const groups = this.randomIntegerRegex.exec(name);
-            if (groups !== null && groups.length === 3) {
-                const [, min, max] = groups;
-                const minNum = Number(min);
-                const maxNum = Number(max);
-                if (minNum < maxNum) {
-                    return { value: (Math.floor(Math.random() * (maxNum - minNum)) + minNum).toString() };
-                }
-            }
-
-            return { warning: ResolveWarningMessage.IncorrectRandomIntegerVariableFormat };
-        });
-    }
     private registerProcessEnvVariable() {
         this.resolveFuncs.set(Constants.ProcessEnvVariableName, async name => {
             const groups = this.processEnvRegex.exec(name);

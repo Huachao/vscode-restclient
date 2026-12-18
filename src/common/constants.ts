@@ -13,8 +13,12 @@ export const LocalDateTimeVariableName = "$localDatetime";
 export const LocalDateTimeVariableNameDescription = "Add a local datetime string in either ISO8601 or RFC1123 format";
 export const GuidVariableName = "$guid";
 export const GuidVariableDescription = "Add a RFC 4122 v4 UUID";
-export const RandomIntVariableName = "$randomInt";
-export const RandomIntDescription = "Returns a random integer between min (included) and max (excluded)";
+export const MockVariableName = "$mock";
+export const MockVariableDescription = "Returns mock data, e.g. {{$mock firstName}}, {{$mock email}}, {{$mock int 18 90}}";
+export const MockFieldNames: string[] = [
+    "firstName", "lastName", "name", "username", "email", "password",
+    "city", "country", "company", "word", "sentence", "int", "float", "digits", "bool",
+];
 export const ProcessEnvVariableName = "$processEnv";
 export const ProcessEnvDescription = "Returns the value of process environment variable or '' if not found ";
 export const DotenvVariableName = "$dotenv";

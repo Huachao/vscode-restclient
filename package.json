@@ -703,7 +703,8 @@
     "vscode:prepublish": "webpack --mode production",
     "webpack": "webpack --mode development",
     "watch": "webpack --mode development --watch",
-    "tslint": "tslint --project tsconfig.json"
+    "tslint": "tslint --project tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node --test out/test/mockVariableProvider.test.js"
   },
   "devDependencies": {
     "@types/aws4": "^1.5.1",
