@@ -133,6 +133,13 @@ export class HttpElementFactory {
             new SnippetString(`{{$\${name:${Constants.DotenvVariableName.slice(1)}} \${2:.env variable name}}}`)
         ));
         originalElements.push(new HttpElement(
+            Constants.MockVariableName,
+            ElementType.SystemVariable,
+            null,
+            Constants.MockVariableDescription,
+            new SnippetString(`{{$\${name:${Constants.MockVariableName.slice(1)}} \${1|${Constants.MockFieldNames.join(',')}|}}}`)
+        ));
+        originalElements.push(new HttpElement(
             Constants.AzureActiveDirectoryVariableName,
             ElementType.SystemVariable,
             null,
