@@ -113,12 +113,6 @@ export class HttpElementFactory {
             Constants.LocalDateTimeVariableNameDescription,
             new SnippetString(`{{$\${name:${Constants.LocalDateTimeVariableName.slice(1)}} \${1|rfc1123,iso8601|}}}`)));
         originalElements.push(new HttpElement(
-            Constants.RandomIntVariableName,
-            ElementType.SystemVariable,
-            null,
-            Constants.RandomIntDescription,
-            new SnippetString(`{{$\${name:${Constants.RandomIntVariableName.slice(1)}} \${1:min} \${2:max}}}`)));
-        originalElements.push(new HttpElement(
             Constants.ProcessEnvVariableName,
             ElementType.SystemVariable,
             null,
@@ -131,6 +125,13 @@ export class HttpElementFactory {
             null,
             Constants.DotenvDescription,
             new SnippetString(`{{$\${name:${Constants.DotenvVariableName.slice(1)}} \${2:.env variable name}}}`)
+        ));
+        originalElements.push(new HttpElement(
+            Constants.MockVariableName,
+            ElementType.SystemVariable,
+            null,
+            Constants.MockVariableDescription,
+            new SnippetString(`{{$\${name:${Constants.MockVariableName.slice(1)}} \${1|${Constants.MockFieldNames.join(',')}|}}}`)
         ));
         originalElements.push(new HttpElement(
             Constants.AzureActiveDirectoryVariableName,
