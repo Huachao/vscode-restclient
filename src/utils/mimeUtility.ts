@@ -133,4 +133,15 @@ export class MimeUtility {
 
         return this.parse(contentTypeString).essence === 'application/x-ndjson';
     }
+
+    public static isApacheArrowStream(contentTypeString: string | undefined): boolean {
+        if (!contentTypeString) {
+            return false;
+        }
+
+        const { subtype, essence } = this.parse(contentTypeString);
+        return essence === 'application/vnd.apache.arrow.stream'
+            || subtype === 'vnd.apache.arrow.stream'
+            || subtype.endsWith('+arrow');
+    }
 }

@@ -708,6 +708,8 @@ headers  | Only the response headers(including _status line_) are previewed
 body     | Only the response body is previewed
 exchange | Preview the whole HTTP exchange(request and response)
 
+For responses with `Content-Type: application/vnd.apache.arrow.stream`, the preview panel shows the first 1,000 rows as a table and reports the total row count. This limit applies regardless of response size. Use **Save Response Body** to save the complete stream, or select `headers` to skip decoding the body.
+
 ## Settings
 * `rest-client.followredirect`: Follow HTTP 3xx responses as redirects. (Default is __true__)
 * `rest-client.defaultHeaders`: If particular headers are omitted in request header, these will be added as headers for each request. (Default is `{ "User-Agent": "vscode-restclient", "Accept-Encoding": "gzip" }`)

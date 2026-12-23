@@ -252,3 +252,50 @@ body.vscode-high-contrast #scroll-to-top:hover {
   left: calc(50% - 1.2rem / 2);
   top: calc(50% - 1.2rem / 2);
 }
+/* Apache Arrow stream tabular preview */
+.arrow-table-container {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 8px 0;
+}
+
+.arrow-table-caption {
+  font-size: 0.9em;
+  opacity: 0.75;
+  margin-bottom: 6px;
+}
+
+.arrow-error {
+  color: var(--vscode-errorForeground, #f14c4c);
+  margin-bottom: 8px;
+}
+
+table.arrow-table {
+  border-collapse: collapse;
+  width: max-content;
+  max-width: none;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 0.9em;
+}
+
+table.arrow-table th,
+table.arrow-table td {
+  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+  max-width: 40ch;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+table.arrow-table thead th {
+  position: sticky;
+  top: 0;
+  background-color: var(--vscode-editorWidget-background, #252526);
+  font-weight: 600;
+}
+
+table.arrow-table tbody tr:nth-child(even) {
+  background-color: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.1));
+}
