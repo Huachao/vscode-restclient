@@ -8,27 +8,19 @@ export interface ArrowTableData {
 }
 
 export class ArrowUtility {
-    /**
-     * Parse an Apache Arrow IPC stream (or file) buffer into a simple tabular
-     * representation that can be rendered as HTML.
-     *
-     * @param buffer Raw response body bytes.
-     * @param maxRows Optional cap on the number of rows returned. When the table
-     *                has more rows than this limit only the first `maxRows` are
-     *                returned and `truncated` is set to true.
-     */
-    public static parse(buffer: Buffer, maxRows?: number): ArrowTableData {
-        const table = tableFromIPC(new Uint8Array(buffer));
+    private static readonly maxPreviewRows = 1000;
 
+    public static parse(buffer: Buffer): ArrowTableData {
+        const table = tableFromIPC(new Uint8Array(buffer));
         const columns = table.schema.fields.map(field => field.name);
+        // Field names can repeat, so look up each vector by its schema position.
+        const vectors = columns.map((_, index) => table.getChildAt(index)!);
         const totalRows = table.numRows;
-        const limit = maxRows && maxRows > 0 ? Math.min(maxRows, totalRows) : totalRows;
+        const limit = Math.min(this.maxPreviewRows, totalRows);
 
         const rows: string[][] = [];
         for (let i = 0; i < limit; i++) {
-            const record = table.get(i);
-            const row: string[] = columns.map(column => this.stringifyCell(record?.[column]));
-            rows.push(row);
+            rows.push(vectors.map(vector => this.stringifyCell(vector.get(i))));
         }
 
         return {

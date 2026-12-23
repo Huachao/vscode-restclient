@@ -703,6 +703,7 @@
     "vscode:prepublish": "webpack --mode production",
     "webpack": "webpack --mode development",
     "watch": "webpack --mode development --watch",
+    "test": "tsc --skipLibCheck --outDir out && cd out && node --test",
     "tslint": "tslint --project tsconfig.json"
   },
   "devDependencies": {

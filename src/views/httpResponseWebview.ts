@@ -244,7 +244,8 @@ export class HttpResponseWebview extends BaseWebview {
         }
         if (MimeUtility.isBrowserSupportedImageFormat(contentType) && !HttpResponseWebview.isHeadRequest(response)) {
             innerHtml = `<img src="data:${contentType};base64,${base64(response.bodyBuffer)}">`;
-        } else if (MimeUtility.isApacheArrowStream(contentType) && !HttpResponseWebview.isHeadRequest(response)) {
+        } else if (this.settings.previewOption !== PreviewOption.Headers &&
+            MimeUtility.isApacheArrowStream(contentType) && !HttpResponseWebview.isHeadRequest(response)) {
             const arrowHtml = this.renderArrowTable(response);
             if (arrowHtml) {
                 // Prepend the status line + response headers (respecting the
@@ -256,8 +257,7 @@ export class HttpResponseWebview extends BaseWebview {
                     width = (nonBodyCode.split(/\r\n|\r|\n/).length + 1).toString().length;
                     headerHtml = `<pre><code>${this.addLineNums(nonBodyCode)}</code></pre>`;
                 }
-                const tableHtml = this.settings.previewOption === PreviewOption.Headers ? '' : arrowHtml;
-                innerHtml = `${headerHtml}${tableHtml}`;
+                innerHtml = `${headerHtml}${arrowHtml}`;
                 isArrowTable = true;
             } else {
                 const code = this.highlightResponse(response);
@@ -300,11 +300,7 @@ export class HttpResponseWebview extends BaseWebview {
 
     private renderArrowTable(response: HttpResponse): string | undefined {
         try {
-            const maxRows = this.settings.disableHighlightResponseBodyForLargeResponse
-                && response.bodySizeInBytes > this.settings.largeResponseBodySizeLimitInMB * 1024 * 1024
-                ? 1000
-                : undefined;
-            const { columns, rows, totalRows, truncated } = ArrowUtility.parse(response.bodyBuffer, maxRows);
+            const { columns, rows, totalRows, truncated } = ArrowUtility.parse(response.bodyBuffer);
 
             const escape = HttpResponseWebview.escapeHtml;
             const headerCells = columns.map(c => `<th>${escape(c)}</th>`).join('');
